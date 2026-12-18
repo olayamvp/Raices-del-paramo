@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Raíces del Páramo · Pedidos</title>
+<meta name="claude:search" content="MVP de pedidos para una cooperativa de mujeres productoras de conservas y mermeladas en Boyacá. Un formulario para clientes, un tablero de pedidos de un clic (nuevo, empacado, enviado) y una vista de qué producir. Parecido a un tablero kanban simple o una tienda por WhatsApp.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#faf6ef;--card:#fff;--tx:#2b211c;--mu:#7a6d64;--bd:#e8dfd2;--ac:#a63d5a;--acs:#f6e1e7;--ok:#3d7a4f;--oks:#e0f0e4;--wa:#b8741a;--was:#fbefd8}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1514;--card:#252020;--tx:#f2ebe4;--mu:#a89a90;--bd:#3a3231;--ac:#e07a96;--acs:#3d2530;--ok:#7bc48f;--oks:#1f3326;--wa:#e8b060;--was:#38301f}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:14px 18px;background:var(--card);border-bottom:1px solid var(--bd)}
+header b{font-size:19px}nav{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+nav a{padding:10px 16px;border-radius:99px;text-decoration:none;color:var(--mu);font-weight:600;border:1px solid var(--bd)}
+nav a.on{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+main{max-width:1000px;margin:0 auto;padding:18px}
+h1{font-size:24px;margin:0 0 4px}.mu{color:var(--mu)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.row:last-child{border:0}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;width:100%}
+input[type=number]{width:80px;text-align:center}
+label{display:block;font-weight:700;margin:14px 0 4px}
+.btn{background:var(--ac);color:var(--bg);border:0;border-radius:12px;padding:14px 18px;font:inherit;font-weight:700;cursor:pointer;width:100%}
+.btn.ok{background:var(--ok)}.btn.o{background:none;color:var(--ac);border:1px solid var(--ac)}
+.lnk{background:none;border:0;color:var(--mu);cursor:pointer;font:inherit;text-decoration:underline;padding:8px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.col h2{font-size:15px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);margin:0 0 10px}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--was);color:var(--wa)}
+.pill.g{background:var(--oks);color:var(--ok)}
+.msg{background:var(--oks);border-radius:12px;padding:12px;margin-top:10px;font-size:15px}
+.bar{height:12px;border-radius:6px;background:var(--ac);min-width:4px}
+.big{font-size:30px;font-weight:800}.ln{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--bd);margin:0;font-weight:400}.ln input{width:26px;height:26px;flex:none}
+.note{background:var(--acs);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:15px}
+</style>
+</head>
+<body>
+<header><b>🫙 Raíces del Páramo</b><nav id="nav"></nav></header>
+<main id="app"></main>
+<script>
+var P=[{k:"feijoa",n:"Mermelada de feijoa",u:"300 g",p:12000},{k:"uchuva",n:"Conserva de uchuva",u:"250 g",p:14000},{k:"mora",n:"Dulce de mora",u:"300 g",p:11000},{k:"aji",n:"Salsa de ají de páramo",u:"200 ml",p:9500},{k:"tomate",n:"Mermelada de tomate de árbol",u:"300 g",p:12000}];
+var DIAS=["Jueves","Viernes","Sábado"];
+var seed=[{id:1,h:"9:10 am",c:"Restaurante La Candelaria",i:{feijoa:12,aji:6},pr:{feijoa:1},d:"Viernes",m:"Envío",e:"nuevo"},{id:2,h:"10:30 am",c:"Tienda Verde Vivo",i:{uchuva:20,mora:10},pr:{},d:"Sábado",m:"Envío",e:"nuevo"},{id:3,h:"11:00 am",c:"Café El Roble",i:{tomate:8,feijoa:8},pr:{tomate:1,feijoa:1},d:"Sábado",m:"Envío",e:"empacado"},{id:4,h:"12:20 pm",c:"María",i:{aji:5,uchuva:5},pr:{},d:"Jueves",m:"Recoge",e:"nuevo"}];
+var O=[];try{O=JSON.parse(localStorage.getItem("rdp2")||"null")||seed}catch(x){O=seed}
+function saveO(){try{localStorage.setItem("rdp2",JSON.stringify(O))}catch(x){}}
+var app=document.getElementById("app"),nav=document.getElementById("nav"),SM=null,last=null;
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function money(n){return "$"+n.toLocaleString("es-CO")}
+function pr(k){return P.filter(function(p){return p.k===k})[0]}
+function total(o){var t=0;for(var k in o.i)t+=o.i[k]*pr(k).p;return t}
+function lines(o){return Object.keys(o.i).map(function(k){return '<div class="row"><span>'+((o.pr||{})[k]?'✅ ':'⏳ ')+pr(k).n+'</span><b>× '+o.i[k]+'</b></div>'}).join("")}
+function pedir(){
+ var h='<h1>Haz tu pedido</h1><p class="mu">Conservas y mermeladas artesanales de Boyacá, hechas por 12 mujeres.</p>';
+ if(last){h+='<div class="card"><b>✅ ¡Pedido recibido!</b><div class="msg">Hola '+esc(last.c)+', recibimos tu pedido de '+Object.keys(last.i).map(function(k){return last.i[k]+' '+pr(k).n.toLowerCase()}).join(", ")+' para el '+last.d.toLowerCase()+'. Total: '+money(total(last))+'. Te avisamos cuando salga.</div><button class="btn o" style="margin-top:10px" onclick="last=null;render()">Hacer otro pedido</button></div>';return h}
+ h+='<div class="card"><label style="margin-top:0">Tu nombre o el de tu negocio</label><input id="c" placeholder="Ej: Café El Roble">';
+ h+='<label>Cuántos quieres de cada uno</label>'+P.map(function(p){return '<div class="row"><span>'+p.n+'<br><span class="mu" style="font-size:14px">'+p.u+' · '+money(p.p)+'</span></span><input type="number" min="0" value="0" id="q_'+p.k+'"></div>'}).join("");
+ h+='<label>¿Para cuándo?</label><select id="d">'+DIAS.map(function(d){return '<option>'+d+'</option>'}).join("")+'</select>';
+ h+='<label>¿Cómo lo recibes?</label><select id="m"><option>Envío</option><option>Recoge</option></select>';
+ h+='<p><button class="btn" onclick="send()">Enviar pedido</button></p><div id="err" class="mu"></div></div>';
+ h+='<div class="card" id="aiBox" hidden><b>¿Prefieres escribirlo como en WhatsApp?</b><p class="mu" style="margin:4px 0 8px">Pega o escribe tu mensaje y lo leemos por ti.</p><textarea id="wa" rows="3" placeholder="Hola, necesito 12 de feijoa y 6 de ají para el viernes"></textarea><p><button class="btn o" id="aiBtn" onclick="leer()">Leer mi mensaje</button></p><div id="aiMsg" class="mu"></div></div>';
+ return h}
+function leer(){
+ var t=document.getElementById("wa").value.trim(),out=document.getElementById("aiMsg");if(!t||!SM)return;
+ out.textContent="Leyendo…";
+ SM.json("Extrae el pedido de este mensaje de WhatsApp de un cliente. Productos válidos (claves): feijoa, uchuva, mora, aji, tomate (tomate de árbol). Días válidos: Jueves, Viernes, Sábado. Responde SOLO JSON: {\"cliente\":string|null,\"dia\":string|null,\"modo\":\"Envío\"|\"Recoge\",\"items\":{clave:número}}. Mensaje: "+t).then(function(r){
+  if(r.cliente)document.getElementById("c").value=r.cliente;
+  P.forEach(function(p){document.getElementById("q_"+p.k).value=(r.items&&r.items[p.k])||0});
+  if(r.dia&&DIAS.indexOf(r.dia)>-1)document.getElementById("d").value=r.dia;
+  if(r.modo)document.getElementById("m").value=r.modo;
+  out.textContent="Listo. Revisa los datos arriba y envía el pedido."}).catch(function(){out.textContent="No pudimos leerlo. Llena los datos arriba."})}
+function send(){
+ var c=document.getElementById("c").value.trim(),it={},n=0;
+ P.forEach(function(p){var v=parseInt(document.getElementById("q_"+p.k).value)||0;if(v>0){it[p.k]=v;n+=v}});
+ if(!c||!n){document.getElementById("err").textContent="Escribe tu nombre y al menos un producto.";return}
+ last={id:Date.now(),h:new Date().toLocaleTimeString("es-CO",{hour:"numeric",minute:"2-digit"}),pr:{},c:c,i:it,d:document.getElementById("d").value,m:document.getElementById("m").value,e:"nuevo"};
+ O.push(last);saveO();render()}
+function setE(id,e){O.forEach(function(o){if(o.id===id)o.e=e});saveO();render()}
+function pend(o){return Object.keys(o.i).filter(function(k){return !(o.pr||{})[k]})}
+function falta(o){var p=pend(o);return p.length?'<div class="note">Falta producir: '+p.map(function(k){return pr(k).n}).join(", ")+'</div>':'<span class="pill g">Todo producido</span>'}
+function ped(){
+ var col=[["nuevo","Por empacar"],["empacado","Por enviar"],["enviado","Enviados"]];
+ var h='<h1>Pedidos</h1><p class="mu">Un clic por paso. Nadie tiene que hablar con los clientes.</p><div class="cols">';
+ col.forEach(function(c){
+  var L=O.filter(function(o){return o.e===c[0]}).sort(function(a,b){return DIAS.indexOf(a.d)-DIAS.indexOf(b.d)});
+  h+='<div class="col"><h2>'+c[1]+' · '+L.length+'</h2>'+(L.length?'':'<p class="mu">Nada por aquí.</p>')+L.map(function(o){
+   var b=c[0]==="nuevo"?falta(o)+'<button class="btn"'+(pend(o).length?' disabled style="opacity:.4"':'')+' onclick="setE('+o.id+',\'empacado\')">✓ Ya lo empacamos</button><button class="lnk" onclick="setE('+o.id+',\'descartado\')">Descartar pedido</button>':c[0]==="empacado"?'<button class="btn ok" onclick="setE('+o.id+',\'enviado\')">🚚 Ya salió</button>':'<div class="msg">Mensaje enviado al cliente: «Tu pedido ya salió. Llega el '+o.d.toLowerCase()+'. ¡Gracias, '+esc(o.c)+'!»</div>';
+   return '<div class="card"><b>'+esc(o.c)+'</b><br><span class="pill">'+o.d+' · '+o.m+'</span>'+lines(o)+'<div class="row"><span class="mu">Total</span><b>'+money(total(o))+'</b></div>'+b+'</div>'}).join("")+'</div>'});
+ return h+'</div>'}
+function ln(o,k,d){return '<label class="ln"><input type="checkbox" '+(d?'checked ':'')+'onchange="togP('+o.id+',\''+k+'\')"><span><b>'+o.i[k]+'</b> · '+esc(o.c)+'<br><span class="mu" style="font-size:14px">'+o.d+' · llegó '+esc(o.h||'')+'</span></span></label>'}
+function togP(id,k){O.forEach(function(o){if(o.id===id){o.pr=o.pr||{};o.pr[k]=o.pr[k]?0:1}});saveO();render()}
+function allP(k){O.forEach(function(o){if(o.e==="nuevo"&&o.i[k]){o.pr=o.pr||{};o.pr[k]=1}});saveO();render()}
+function sum(L,k){return L.reduce(function(t,o){return t+o.i[k]},0)}
+function prod(){
+ var todo=[],done=[];
+ P.forEach(function(p){var a=[],b=[];O.filter(function(o){return o.e==="nuevo"&&o.i[p.k]}).sort(function(x,y){return DIAS.indexOf(x.d)-DIAS.indexOf(y.d)||x.id-y.id}).forEach(function(o){((o.pr||{})[p.k]?b:a).push(o)});if(a.length)todo.push({p:p,a:a,b:b});else if(b.length)done.push({p:p,b:b})});
+ var h='<h1>Qué producir</h1><p class="mu">Marca cada pedido cuando lo produzcan. Lo que llegue después aparece en «Por producir» y lo que ya hicieron queda aparte.</p>';
+ if(!todo.length)h+='<div class="card"><b>🎉 No hay nada por producir ahora.</b></div>';
+ todo.forEach(function(r){h+='<div class="card"><div class="row" style="border:0"><b>'+r.p.n+'</b><span><span class="mu" style="font-size:14px">Por producir </span><span class="big">'+sum(r.a,r.p.k)+'</span></span></div>'+r.a.map(function(o){return ln(o,r.p.k,0)}).join("")+'<p><button class="btn ok" onclick="allP(\''+r.p.k+'\')">✓ Ya produjimos todo esto</button></p>'+(r.b.length?'<details><summary class="mu">Ya producido antes: '+sum(r.b,r.p.k)+'</summary>'+r.b.map(function(o){return ln(o,r.p.k,1)}).join("")+'</details>':'')+'</div>'});
+ if(done.length){h+='<h2 class="mu" style="font-size:15px;margin-top:22px">YA PRODUCIDO</h2>';done.forEach(function(r){h+='<div class="card"><details><summary><b>'+r.p.n+'</b> <span class="pill g">'+sum(r.b,r.p.k)+' listos</span></summary>'+r.b.map(function(o){return ln(o,r.p.k,1)}).join("")+'</details></div>'})}
+ return h}
+function render(){
+ var v=location.hash.slice(1)||"pedir";
+ nav.innerHTML=[["pedir","Hacer pedido"],["pedidos","Pedidos"],["producir","Qué producir"]].map(function(n){return '<a href="#'+n[0]+'" class="'+(v===n[0]?'on':'')+'">'+n[1]+'</a>'}).join("");
+ app.innerHTML=v==="pedidos"?ped():v==="producir"?prod():pedir();
+ var b=document.getElementById("aiBox");if(b&&SM)b.hidden=false}
+window.addEventListener("hashchange",render);render();
+try{claude.use("sample").then(function(s){SM=s;var b=document.getElementById("aiBox");if(s&&b)b.hidden=false}).catch(function(){})}catch(e){}
+</script>
+</body>
+</html>
